@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bus Comparison | Bus Crowd Predictor</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Breadcrumb & Header -->
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+                        <a th:href="@{/}">Home</a>
+                        <span>/</span>
+                        <span style="color: var(--terracotta-primary); font-weight: 600;">Corridor Bus Comparison</span>
+                    </div>
+                    <h1 style="font-size: 2.25rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">
+                        Compare Corridor Buses
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 1rem; max-width: 650px;">
+                        Evaluate consecutive buses on your corridor within a &plusmn;45-minute departure window. Skip the packed coach and catch the one with guaranteed open seats.
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem;">
+                    <a th:href="@{/predict(routeId=${selectedRoute != null ? selectedRoute.id : 1})}" class="btn btn-secondary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                        </svg>
+                        <span>Detailed Prediction</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- ROUTE & TIME SELECTOR -->
+            <div class="card" style="padding: 1.5rem; margin-bottom: 2rem;">
+                <form th:action="@{/compare}" method="post" th:object="${predictionRequest}">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; align-items: flex-end;">
+                        
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="compareRoute">Select Transit Corridor</label>
+                            <select id="compareRoute" class="form-control" th:field="*{routeId}">
+                                <option th:each="r : ${routes}" th:value="${r.id}"
+                                        th:selected="${selectedRoute != null and selectedRoute.id == r.id}"
+                                        th:text="${'Route ' + r.routeNumber + ' - ' + r.routeName + ' (' + r.origin + ' → ' + r.destination + ')'}">
+                                    Route 42 - Vijayawada Airport Link
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="compareDate">Travel Date</label>
+                            <input type="date" id="compareDate" class="form-control" th:field="*{travelDate}">
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="compareTime">Target Departure Time</label>
+                            <input type="time" id="compareTime" class="form-control" th:field="*{travelTime}">
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="compareWeather">Weather Factor</label>
+                            <select id="compareWeather" class="form-control" th:field="*{weatherCondition}">
+                                <option value="CLEAR">☀️ Clear Skies (Normal Flow)</option>
+                                <option value="RAIN">🌧️ Rain (+18% Demand)</option>
+                                <option value="STORM">⛈️ Heavy Rain / Storm (+25%)</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; align-items: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 44px; display: flex; align-items: center; justify-content: center; gap: 0.5rem;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"></circle>
+                                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                                </svg>
+                                <span>Compare Options</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- SMART PICK HERO HIGHLIGHT BANNER (When Smart Pick is found) -->
+            <div th:if="${smartPick != null}" class="card" 
+                 style="margin-bottom: 2.25rem; padding: 2rem; border: 2px solid var(--terracotta-primary); background: linear-gradient(135deg, var(--bg-surface) 0%, var(--terracotta-ultra-light) 100%); position: relative; overflow: hidden;">
+                
+                <!-- Ribbon Tag -->
+                <div style="position: absolute; top: 0; right: 0; background-color: var(--terracotta-primary); color: #fff; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.35rem 1.25rem; border-bottom-left-radius: var(--radius-md);">
+                    ★ Recommended Smart Pick
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; align-items: center;">
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem;">
+                            <span class="crowd-badge crowd-green" style="font-size: 0.85rem; padding: 0.3rem 0.8rem;">
+                                Best Commute Choice
+                            </span>
+                            <span th:if="${smartPick.crowdSavingsPercentage > 0}" style="font-size: 0.85rem; font-weight: 700; color: var(--terracotta-primary);">
+                                &bull; Saves <span th:text="${smartPick.crowdSavingsPercentage}">35</span>% Crowding
+                            </span>
+                        </div>
+
+                        <h2 style="font-size: 1.85rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">
+                            Departure at <span style="color: var(--terracotta-primary);" th:text="${#temporals.format(smartPick.departureTime, 'HH:mm')}">08:45</span>
+                        </h2>
+
+                        <p style="font-size: 1.05rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.25rem;"
+                           th:text="${smartPick.smartPickReason}">
+                            Smart Pick: 24 guaranteed open seats! Lowest passenger congestion across the corridor.
+                        </p>
+
+                        <div style="display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.9rem;">
+                            <div style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-main); font-weight: 600;">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.5 2.8C2.1 10.9 2 11.2 2 11.5V16c0 .6.4 1 1 1h2"></path>
+                                    <circle cx="7" cy="17" r="2"></circle>
+                                    <path d="M9 17h6"></path>
+                                    <circle cx="17" cy="17" r="2"></circle>
+                                </svg>
+                                <span th:text="${smartPick.busNumber}">AP-16-4202</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                                <span>Model:</span>
+                                <span style="font-weight: 500;" th:text="${smartPick.busModel}">Mercedes-Benz Citaro G</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.4rem; color: var(--text-muted);">
+                                <span>Est. Duration:</span>
+                                <span style="font-weight: 600; color: var(--text-main);" th:text="${smartPick.expectedTravelDurationMinutes + ' min'}">38 min</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Metrics Card inside Hero -->
+                    <div style="background-color: var(--bg-surface); padding: 1.5rem; border-radius: var(--radius-md); box-shadow: var(--shadow-card); border: 1px solid var(--border-light);">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; text-align: center;">
+                            <div style="padding: 1rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+                                <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">
+                                    Est. Occupancy
+                                </div>
+                                <div style="font-size: 2rem; font-weight: 800; color: var(--crowd-green);" th:text="${smartPick.estimatedCrowdPercentage + '%'}">
+                                    38%
+                                </div>
+                                <span class="crowd-badge crowd-green" style="font-size: 0.72rem; padding: 0.15rem 0.5rem;" th:text="${smartPick.crowdCategory.label}">
+                                    Low Crowd
+                                </span>
+                            </div>
+
+                            <div style="padding: 1rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+                                <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">
+                                    Available Seats
+                                </div>
+                                <div style="font-size: 2rem; font-weight: 800; color: var(--terracotta-primary);" th:text="${smartPick.availableSeatsEstimate}">
+                                    26
+                                </div>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">
+                                    out of <span th:text="${smartPick.seatingCapacity}">48</span> seats
+                                </span>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1.25rem;">
+                            <a th:href="@{/predict(routeId=${selectedRoute != null ? selectedRoute.id : 1},time=${#temporals.format(smartPick.departureTime, 'HH:mm')})}" 
+                               class="btn btn-primary" style="width: 100%; display: flex; justify-content: center; align-items: center; gap: 0.5rem;">
+                                <span>View Full Prediction For This Departure</span>
+                                &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMPARATIVE BUS SCHEDULE TABLE & CARDS -->
+            <div class="card" style="margin-bottom: 2.5rem; overflow: hidden;">
+                <div style="padding: 1.5rem 1.75rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h3 style="font-size: 1.3rem; font-weight: 700; color: var(--text-main);">
+                            All Available Buses on Corridor
+                        </h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;" th:if="${selectedRoute != null}">
+                            Route <strong th:text="${selectedRoute.routeNumber}">42</strong> &bull; 
+                            <span th:text="${selectedRoute.origin}">Vijayawada PNBS</span> to <span th:text="${selectedRoute.destination}">Gannavaram Airport</span>
+                        </p>
+                    </div>
+
+                    <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.85rem;">
+                        <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: var(--terracotta-primary);"></span>
+                        <span style="color: var(--text-muted);">Highlighted row = Least crowded option</span>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Departure Time</th>
+                                <th>Bus Details</th>
+                                <th>Estimated Crowd</th>
+                                <th>Crowd Level</th>
+                                <th>Available Seats</th>
+                                <th>Expected Duration</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="bus : ${comparisons}" 
+                                th:style="${bus.recommendedSmartPick} ? 'background-color: var(--terracotta-ultra-light); font-weight: 500;' : ''">
+                                
+                                <!-- Departure Time -->
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                                        <div style="background-color: var(--bg-subtle); border-radius: var(--radius-sm); padding: 0.35rem 0.65rem; font-weight: 700; font-size: 1.05rem; color: var(--text-main);">
+                                            <span th:text="${#temporals.format(bus.departureTime, 'HH:mm')}">08:30</span>
+                                        </div>
+                                        <span th:if="${bus.recommendedSmartPick}" class="crowd-badge crowd-green" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">
+                                            Smart Pick
+                                        </span>
+                                    </div>
+                                </td>
+
+                                <!-- Bus Details -->
+                                <td>
+                                    <div style="font-weight: 600; color: var(--text-main);" th:text="${bus.busNumber}">
+                                        AP-16-4201
+                                    </div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="${bus.busModel}">
+                                        APSRTC Express
+                                    </div>
+                                </td>
+
+                                <!-- Crowd % and Progress Bar -->
+                                <td style="min-width: 170px;">
+                                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.3rem;">
+                                        <span style="font-weight: 700;" th:text="${bus.estimatedCrowdPercentage + '% Occupancy'}">42%</span>
+                                        <span style="color: var(--text-muted);" th:text="${bus.estimatedPassengers + '/' + bus.seatingCapacity + ' pax'}">21/48</span>
+                                    </div>
+                                    <div class="progress-bar-container">
+                                        <div class="progress-bar-fill"
+                                             th:style="'width: ' + ${bus.estimatedCrowdPercentage} + '%; background-color: ' + ${bus.crowdCategory.hexColor} + ';'">
+                                        </div>
+                                    </div>
+                                </td>
+
+                                <!-- Crowd Category Badge -->
+                                <td>
+                                    <span class="crowd-badge" 
+                                          th:classappend="${bus.crowdCategory.cssClass}"
+                                          th:text="${bus.crowdCategory.label}">
+                                        Low Crowd
+                                    </span>
+                                </td>
+
+                                <!-- Available Seats -->
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.4rem;">
+                                        <span style="font-weight: 700; font-size: 1.1rem;" 
+                                              th:style="${bus.availableSeatsEstimate > 10} ? 'color: var(--crowd-green);' : (${bus.availableSeatsEstimate > 0} ? 'color: var(--crowd-yellow);' : 'color: var(--crowd-red);')"
+                                              th:text="${bus.availableSeatsEstimate}">
+                                            27
+                                        </span>
+                                        <span style="font-size: 0.8rem; color: var(--text-muted);">open seats</span>
+                                    </div>
+                                </td>
+
+                                <!-- Expected Travel Duration -->
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.3rem; color: var(--text-main);">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <circle cx="12" cy="12" r="10"></circle>
+                                            <polyline points="12 6 12 12 16 14"></polyline>
+                                        </svg>
+                                        <span th:text="${bus.expectedTravelDurationMinutes + ' min'}">38 min</span>
+                                    </div>
+                                </td>
+
+                                <!-- Action Button -->
+                                <td style="text-align: right;">
+                                    <a th:href="@{/predict(routeId=${selectedRoute != null ? selectedRoute.id : 1},time=${#temporals.format(bus.departureTime, 'HH:mm')})}"
+                                       class="btn btn-sm"
+                                       th:classappend="${bus.recommendedSmartPick} ? 'btn-primary' : 'btn-secondary'">
+                                        <span>Select</span>
+                                        &rarr;
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- COMPARATIVE VISUALIZATION: BAR CHART OF DEPARTURES -->
+            <div class="card" style="padding: 2rem; margin-bottom: 2.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">
+                            Departure Window Crowd Distribution
+                        </h3>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">
+                            Compare predicted passenger density at each consecutive departure slot.
+                        </p>
+                    </div>
+
+                    <!-- Legend -->
+                    <div style="display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem;">
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background-color: var(--crowd-green);"></span>
+                            <span>Low (&le;40%)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background-color: var(--crowd-yellow);"></span>
+                            <span>Moderate (41-70%)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background-color: var(--crowd-orange);"></span>
+                            <span>High (71-90%)</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <span style="display: inline-block; width: 12px; height: 12px; border-radius: 3px; background-color: var(--crowd-red);"></span>
+                            <span>Very High (91%+)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height: 280px; position: relative;">
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+            </div>
+
+            <!-- COMMUTER ADVISORY TIPS SECTION -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 3rem;">
+                <div class="card" style="padding: 1.5rem; border-left: 4px solid var(--terracotta-primary);">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div style="color: var(--terracotta-primary); font-size: 1.25rem;">⏱️</div>
+                        <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">Shift by 15 Minutes</h4>
+                    </div>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
+                        Adjusting your departure by just 12 to 15 minutes before or after peak commute surge typically reduces cabin congestion by 30% to 45%.
+                    </p>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-left: 4px solid var(--crowd-green);">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div style="color: var(--crowd-green); font-size: 1.25rem;">💺</div>
+                        <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">Guaranteed Seat Indicators</h4>
+                    </div>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
+                        Green-badged buses guarantee seating for over 85% of boarders at early corridor stations, offering an ergonomic and productive commute.
+                    </p>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-left: 4px solid var(--terracotta-secondary);">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <div style="color: var(--terracotta-secondary); font-size: 1.25rem;">📡</div>
+                        <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-main);">Live APC Sensor Blending</h4>
+                    </div>
+                    <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
+                        When automated passenger counting (APC) IoT sensors are online, live telemetry is blended directly into our Bayesian estimation algorithms.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <div th:replace="~{layout/base :: footer}"></div>
+
+    <!-- Script to render Comparison Chart -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        document.addEventListener("DOMContentLoaded", function () {
+            const comparisons = /*[[${comparisons}]]*/ [];
+            if (!comparisons || comparisons.length === 0) return;
+
+            const labels = comparisons.map(c => {
+                const parts = c.departureTime.split(':');
+                return parts[0] + ':' + parts[1];
+            });
+
+            const dataOccupancy = comparisons.map(c => c.estimatedCrowdPercentage);
+
+            const backgroundColors = comparisons.map(c => {
+                const occ = c.estimatedCrowdPercentage;
+                if (occ <= 40) return '#10B981'; // Green
+                if (occ <= 70) return '#F59E0B'; // Yellow
+                if (occ <= 90) return '#EA580C'; // Orange
+                return '#DC2626'; // Red
+            });
+
+            const ctx = document.getElementById('comparisonChart');
+            if (ctx) {
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Estimated Occupancy (%)',
+                            data: dataOccupancy,
+                            backgroundColor: backgroundColors,
+                            borderRadius: 8,
+                            barPercentage: 0.55
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        const bus = comparisons[context.dataIndex];
+                                        return [
+                                            'Occupancy: ' + context.raw + '%',
+                                            'Bus: ' + bus.busNumber,
+                                            'Open Seats: ' + bus.availableSeatsEstimate,
+                                            'Level: ' + (bus.crowdCategory ? bus.crowdCategory.label : '')
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(val) { return val + '%'; }
+                                },
+                                grid: {
+                                    color: 'rgba(182, 94, 67, 0.08)'
+                                }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        /*]]>*/
+    </script>
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

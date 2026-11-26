@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' - Bus Crowd Predictor' : 'Bus Crowd Predictor | Travel Smarter. Skip the Crowd.'}">Bus Crowd Predictor</title>
+    
+    <!-- Terracotta Design System Styling -->
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+    
+    <!-- Minimal Chart.js for 24h Crowd Curve Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <!-- Shared Navigation Bar -->
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+
+    <!-- Main Page Content Fragment -->
+    <main class="main-content">
+        <div th:replace="${content}"></div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer" th:fragment="footer">
+        <div class="container">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 2rem; margin-bottom: 2rem;">
+                <div style="max-width: 380px;">
+                    <div class="brand-logo" style="margin-bottom: 0.75rem;">
+                        <div class="brand-icon-box">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="18" height="16" x="3" y="3" rx="4"></rect>
+                                <path d="M4 18h16"></path>
+                            </svg>
+                        </div>
+                        <span>BUS CROWD <strong style="color: var(--terracotta-primary);">PREDICTOR</strong></span>
+                    </div>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.5;">
+                        Empowering smart metropolitan mobility. Real-time passenger density forecasting, multi-factor commute analysis, and intelligent bus recommendations.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; color: var(--terracotta-primary);">Transit Features</h4>
+                    <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.9rem;">
+                        <li><a th:href="@{/predict}">Live Crowd Forecaster</a></li>
+                        <li><a th:href="@{/compare}">Corridor Bus Comparison</a></li>
+                        <li><a th:href="@{/routes}">Metropolitan Route Directory</a></li>
+                        <li><a th:href="@{/admin}">Dispatcher Admin Panel</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 style="font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem; color: var(--terracotta-primary);">Crowd Status Tiers</h4>
+                    <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.85rem;">
+                        <div><span class="crowd-badge crowd-green" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">Low Crowd</span> 0 - 40% (Seats Open)</div>
+                        <div><span class="crowd-badge crowd-yellow" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">Moderate</span> 41 - 70% (Light Standing)</div>
+                        <div><span class="crowd-badge crowd-orange" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">High Crowd</span> 71 - 90% (Standing Room)</div>
+                        <div><span class="crowd-badge crowd-red" style="padding: 0.15rem 0.5rem; font-size: 0.75rem;">Very High</span> 91%+ (Full Bus)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <div>
+                    &copy; 2026 <strong>Bus Crowd Predictor</strong> &bull; "Travel Smarter. Skip the Crowd."
+                </div>
+                <div style="display: flex; gap: 1.5rem;">
+                    <span>Java 21</span>
+                    <span>Spring Boot</span>
+                    <span>Terracotta System (#B65E43)</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Browser helper scripts -->
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet &amp; Capacities Management | Bus Crowd Predictor</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+    <div th:replace="~{admin/admin-nav :: admin-nav}"></div>
+
+    <main class="main-content" style="padding-top: 0;">
+        <div class="container">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">
+                        Fleet Inventory &amp; Capacities
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 0.95rem;">
+                        Manage vehicle seating and standing thresholds, assign fleet coaches to corridors, and monitor accessibility.
+                    </p>
+                </div>
+            </div>
+
+            <!-- ADD NEW BUS FORM CARD -->
+            <div class="card" style="padding: 2rem; margin-bottom: 2.5rem; border-top: 4px solid var(--terracotta-primary);">
+                <h3 style="font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin-bottom: 1.25rem;">
+                    + Commission New Fleet Bus
+                </h3>
+
+                <form th:action="@{/admin/buses/save}" method="post" th:object="${newBus}">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem;">
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="busNumber">Bus Number / Fleet ID *</label>
+                            <input type="text" id="busNumber" th:field="*{busNumber}" class="form-control" 
+                                   placeholder="e.g. BUS-4204" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="model">Coach Model *</label>
+                            <input type="text" id="model" th:field="*{model}" class="form-control" 
+                                   placeholder="e.g. APSRTC Metro Express" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="routeId">Assigned Route Corridor *</label>
+                            <select id="routeId" name="routeId" class="form-control" required>
+                                <option th:each="r : ${routes}" th:value="${r.id}"
+                                        th:text="${'Route ' + r.routeNumber + ' - ' + r.routeName}">
+                                    Route 42 - Skyline Express
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="seatingCapacity">Seating Capacity (pax) *</label>
+                            <input type="number" id="seatingCapacity" th:field="*{seatingCapacity}" class="form-control" 
+                                   value="48" required min="10" max="120">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="standingCapacity">Standing Capacity (pax) *</label>
+                            <input type="number" id="standingCapacity" th:field="*{standingCapacity}" class="form-control" 
+                                   value="32" required min="0" max="100">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="driverName">Assigned Driver</label>
+                            <input type="text" id="driverName" th:field="*{driverName}" class="form-control" 
+                                   placeholder="e.g. Alex Henderson">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="status">Operational Status</label>
+                            <select id="status" th:field="*{status}" class="form-control">
+                                <option value="IN_SERVICE">In Active Service</option>
+                                <option value="MAINTENANCE">Scheduled Maintenance</option>
+                                <option value="STANDBY">Standby Reserve</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div style="display: flex; gap: 2rem; margin-top: 1rem;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; color: var(--text-main);">
+                            <input type="checkbox" th:field="*{airConditioned}" checked>
+                            <span>Air Conditioned Climate Control</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem; color: var(--text-main);">
+                            <input type="checkbox" th:field="*{wheelchairAccessible}" checked>
+                            <span>Wheelchair Ramp &amp; Priority Seating</span>
+                        </label>
+                    </div>
+
+                    <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end;">
+                        <button type="submit" class="btn btn-primary" style="padding: 0.65rem 1.75rem;">
+                            Register &amp; Deploy Bus
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- FLEET INVENTORY TABLE WITH INLINE CAPACITY UPDATE -->
+            <div class="card" style="overflow: hidden; margin-bottom: 3rem;">
+                <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">
+                        Active Transit Fleet (<span th:text="${buses != null ? buses.size() : 0}">0</span> coaches)
+                    </h3>
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Bus #</th>
+                                <th>Vehicle Model</th>
+                                <th>Assigned Corridor</th>
+                                <th style="min-width: 260px;">Manage Capacity (Seats / Stand)</th>
+                                <th>Total Capacity</th>
+                                <th>Amenities</th>
+                                <th>Status</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${buses == null or buses.isEmpty()}">
+                                <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                    No buses currently registered in fleet. Add your first vehicle above.
+                                </td>
+                            </tr>
+                            <tr th:each="b : ${buses}">
+                                <td>
+                                    <strong style="color: var(--terracotta-primary); font-size: 1rem;" th:text="${b.busNumber}">
+                                        AP-16-4201
+                                    </strong>
+                                </td>
+                                <td>
+                                    <div style="font-weight: 600; color: var(--text-main);" th:text="${b.model}">
+                                        APSRTC Metro Express
+                                    </div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="${b.driverName != null ? 'Driver: ' + b.driverName : 'No driver assigned'}">
+                                        Driver: Marcus Vance
+                                    </div>
+                                </td>
+                                <td>
+                                    <span th:if="${b.route != null}" style="font-weight: 600;" th:text="${'Route ' + b.route.routeNumber}">Route 42</span>
+                                    <span th:unless="${b.route != null}" style="color: var(--text-muted);">Unassigned</span>
+                                </td>
+                                
+                                <!-- Inline Capacity Update Form -->
+                                <td>
+                                    <form th:action="@{/admin/buses/capacity/{id}(id=${b.id})}" method="post" 
+                                          style="display: flex; align-items: center; gap: 0.4rem;">
+                                        <input type="number" name="seatingCapacity" th:value="${b.seatingCapacity}" 
+                                               style="width: 65px; height: 32px; padding: 0.2rem 0.4rem; font-size: 0.85rem;" 
+                                               class="form-control" title="Seating Capacity" min="10" max="150" required>
+                                        <span style="font-size: 0.8rem; color: var(--text-muted);">seats +</span>
+                                        <input type="number" name="standingCapacity" th:value="${b.standingCapacity}" 
+                                               style="width: 65px; height: 32px; padding: 0.2rem 0.4rem; font-size: 0.85rem;" 
+                                               class="form-control" title="Standing Capacity" min="0" max="100" required>
+                                        <span style="font-size: 0.8rem; color: var(--text-muted);">stand</span>
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" title="Save changes">
+                                            Update
+                                        </button>
+                                    </form>
+                                </td>
+
+                                <td>
+                                    <span style="font-weight: 700; color: var(--text-main);" th:text="${b.seatingCapacity + b.standingCapacity + ' pax'}">
+                                        80 pax
+                                    </span>
+                                </td>
+
+                                <td>
+                                    <div style="display: flex; gap: 0.4rem; font-size: 0.85rem;">
+                                        <span th:if="${b.airConditioned}" title="Air Conditioned">❄️</span>
+                                        <span th:if="${b.wheelchairAccessible}" title="Wheelchair Accessible">♿</span>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span th:if="${b.status == 'IN_SERVICE'}" class="crowd-badge crowd-green" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">
+                                        IN SERVICE
+                                    </span>
+                                    <span th:if="${b.status == 'MAINTENANCE'}" class="crowd-badge crowd-yellow" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">
+                                        MAINTENANCE
+                                    </span>
+                                    <span th:if="${b.status == 'STANDBY'}" class="crowd-badge crowd-orange" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">
+                                        STANDBY
+                                    </span>
+                                </td>
+
+                                <td style="text-align: right;">
+                                    <a th:href="@{/admin/buses/delete/{id}(id=${b.id})}" 
+                                       class="btn btn-secondary btn-sm" 
+                                       style="color: var(--crowd-red); border-color: rgba(220, 38, 38, 0.3);"
+                                       onclick="return confirm('Decommission this vehicle from fleet?');">
+                                        Delete
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div th:replace="~{layout/base :: footer}"></div>
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

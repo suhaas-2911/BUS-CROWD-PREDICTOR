@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About the Prediction Engine | Bus Crowd Predictor</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Breadcrumb & Header -->
+            <div style="text-align: center; max-width: 800px; margin: 0 auto 3rem;">
+                <div class="hero-tagline-badge" style="margin-bottom: 1rem;">
+                    <span>Intelligent Transit Architecture</span>
+                </div>
+                <h1 style="font-size: 2.75rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.75rem; line-height: 1.2;">
+                    Travel Smarter.<br>
+                    <span style="color: var(--terracotta-primary);">Skip the Crowd.</span>
+                </h1>
+                <p style="color: var(--text-muted); font-size: 1.15rem; line-height: 1.6;">
+                    The Bus Crowd Predictor platform combines pure Java mathematical modeling, historical commute records, and live IoT passenger counting to provide accurate pre-trip crowd density forecasts.
+                </p>
+            </div>
+
+            <!-- CORE PREDICTION ENGINE METHODOLOGY -->
+            <div class="card" style="padding: 2.5rem; margin-bottom: 2.5rem;">
+                <h2 style="font-size: 1.6rem; font-weight: 800; color: var(--text-main); margin-bottom: 1rem;">
+                    How the Java Crowd Prediction Engine Operates
+                </h2>
+                <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.7; margin-bottom: 2rem;">
+                    Unlike black-box web services or external Python scripts, the Bus Crowd Predictor engine is built natively in <strong>Java 21</strong>, implementing a multi-variable Bayesian-calibrated transit estimation algorithm that calculates passenger loads across 7 independent dimensions:
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+                    
+                    <div style="background-color: var(--bg-subtle); padding: 1.5rem; border-radius: var(--radius-md); border-left: 4px solid var(--terracotta-primary);">
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                            1. Diurnal Commute Curve T(h)
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            Dual-Gaussian distribution modeling morning commuter peaks (peaking at 08:15 AM) and evening return surges (peaking at 05:45 PM), with a calibrated midday plateau and late-night lulls.
+                        </p>
+                    </div>
+
+                    <div style="background-color: var(--bg-subtle); padding: 1.5rem; border-radius: var(--radius-md); border-left: 4px solid var(--terracotta-secondary);">
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                            2. Day-of-Week Variation D(w)
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            Calibrated schedule profiles distinguishing high-intensity Tuesday-Thursday office flows, elongated Friday suburban departures, Saturday leisure peaks, and relaxed Sunday travel.
+                        </p>
+                    </div>
+
+                    <div style="background-color: var(--bg-subtle); padding: 1.5rem; border-radius: var(--radius-md); border-left: 4px solid var(--crowd-green);">
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                            3. Route Popularity Multiplier R(p)
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            Corridor density weighting reflecting high-capacity arteries (e.g., Skyline Express at 1.35x) versus neighborhood feeders and peripheral loops.
+                        </p>
+                    </div>
+
+                    <div style="background-color: var(--bg-subtle); padding: 1.5rem; border-radius: var(--radius-md); border-left: 4px solid var(--crowd-yellow);">
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                            4. Inclement Weather Impact W(c)
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            Accounts for commuter mode diversion during rain (+18%) and severe weather (+25%) when cyclists and pedestrians switch to buses.
+                        </p>
+                    </div>
+
+                    <div style="background-color: var(--bg-subtle); padding: 1.5rem; border-radius: var(--radius-md); border-left: 4px solid var(--crowd-orange);">
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                            5. Historical Trip Calibration H(r, d, h)
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            Longitudinal database records stored in MySQL provide empirical anchor baselines per corridor and hourly bucket.
+                        </p>
+                    </div>
+
+                    <div style="background-color: var(--bg-subtle); padding: 1.5rem; border-radius: var(--radius-md); border-left: 4px solid var(--crowd-red);">
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.5rem;">
+                            6. Real-Time Telemetry Blending S(t)
+                        </h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">
+                            Observations within the past 75 minutes are dynamically blended using exponential smoothing (&alpha; = 0.35) for adaptive real-time forecasting.
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- DATA INTEGRITY COMMITMENT -->
+            <div class="card" style="padding: 2.5rem; margin-bottom: 2.5rem; border-left: 6px solid var(--terracotta-primary); background: linear-gradient(135deg, var(--bg-surface) 0%, var(--terracotta-ultra-light) 100%);">
+                <div style="display: flex; align-items: flex-start; gap: 1.25rem;">
+                    <div style="background-color: var(--terracotta-primary); color: #fff; width: 48px; height: 48px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; flex-shrink: 0;">
+                        🛡️
+                    </div>
+                    <div>
+                        <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">
+                            Transparent Data Integrity Policy
+                        </h2>
+                        <p style="font-size: 0.95rem; color: var(--text-muted); line-height: 1.7; margin-bottom: 1rem;">
+                            We strictly distinguish between <strong>Live Physical APC Sensors</strong> (infrared beam / camera-based Automated Passenger Counting hardware on active coaches) and <strong>Simulated or Sample Data</strong>.
+                        </p>
+                        <div style="display: flex; flex-wrap: wrap; gap: 1rem; font-size: 0.85rem;">
+                            <div style="background: var(--bg-surface); padding: 0.5rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+                                <span class="crowd-badge crowd-green" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">LIVE SENSOR</span>
+                                <span style="color: var(--text-muted); margin-left: 0.4rem;">Physical hardware telemetry verified</span>
+                            </div>
+                            <div style="background: var(--bg-surface); padding: 0.5rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--border-light);">
+                                <span class="crowd-badge crowd-yellow" style="font-size: 0.72rem; padding: 0.15rem 0.45rem;">SIMULATED</span>
+                                <span style="color: var(--text-muted); margin-left: 0.4rem;">Algorithmic baseline model</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CROWD LEVEL CLASSIFICATION TIERS -->
+            <div class="card" style="padding: 2.5rem; margin-bottom: 2.5rem;">
+                <h2 style="font-size: 1.5rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.5rem;">
+                    Four Standardized Crowd Tiers
+                </h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.75rem;">
+                    Visual status indicators ensure commuters make rapid, confident travel choices at a glance:
+                </p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem;">
+                    <div style="padding: 1.25rem; border-radius: var(--radius-md); background-color: var(--crowd-green-bg); border: 1px solid var(--crowd-green-border);">
+                        <span class="crowd-badge crowd-green" style="font-size: 0.85rem; padding: 0.25rem 0.65rem; margin-bottom: 0.5rem; display: inline-block;">
+                            GREEN &bull; Low Crowd
+                        </span>
+                        <div style="font-size: 1.4rem; font-weight: 800; color: var(--crowd-green-text); margin-bottom: 0.35rem;">0% - 40%</div>
+                        <p style="font-size: 0.85rem; color: var(--crowd-green-text); line-height: 1.5;">
+                            Plenty of seats available throughout the vehicle. Ideal for work, reading, and comfortable travel.
+                        </p>
+                    </div>
+
+                    <div style="padding: 1.25rem; border-radius: var(--radius-md); background-color: var(--crowd-yellow-bg); border: 1px solid var(--crowd-yellow-border);">
+                        <span class="crowd-badge crowd-yellow" style="font-size: 0.85rem; padding: 0.25rem 0.65rem; margin-bottom: 0.5rem; display: inline-block;">
+                            YELLOW &bull; Moderate
+                        </span>
+                        <div style="font-size: 1.4rem; font-weight: 800; color: var(--crowd-yellow-text); margin-bottom: 0.35rem;">41% - 70%</div>
+                        <p style="font-size: 0.85rem; color: var(--crowd-yellow-text); line-height: 1.5;">
+                            Few seats remaining. Light standing room in the central aisle. Comfortable for short-to-medium trips.
+                        </p>
+                    </div>
+
+                    <div style="padding: 1.25rem; border-radius: var(--radius-md); background-color: var(--crowd-orange-bg); border: 1px solid var(--crowd-orange-border);">
+                        <span class="crowd-badge crowd-orange" style="font-size: 0.85rem; padding: 0.25rem 0.65rem; margin-bottom: 0.5rem; display: inline-block;">
+                            ORANGE &bull; High Crowd
+                        </span>
+                        <div style="font-size: 1.4rem; font-weight: 800; color: var(--crowd-orange-text); margin-bottom: 0.35rem;">71% - 90%</div>
+                        <p style="font-size: 0.85rem; color: var(--crowd-orange-text); line-height: 1.5;">
+                            All seats occupied; standing room only. Tight commute conditions. Consider shifting departure by 15 mins.
+                        </p>
+                    </div>
+
+                    <div style="padding: 1.25rem; border-radius: var(--radius-md); background-color: var(--crowd-red-bg); border: 1px solid var(--crowd-red-border);">
+                        <span class="crowd-badge crowd-red" style="font-size: 0.85rem; padding: 0.25rem 0.65rem; margin-bottom: 0.5rem; display: inline-block;">
+                            RED &bull; Very High
+                        </span>
+                        <div style="font-size: 1.4rem; font-weight: 800; color: var(--crowd-red-text); margin-bottom: 0.35rem;">91% - 100%+</div>
+                        <p style="font-size: 0.85rem; color: var(--crowd-red-text); line-height: 1.5;">
+                            Bus operating at total capacity. Potential boarding delays and bypasses at intermediate stops.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TECH STACK SPECIFICATIONS -->
+            <div class="card" style="padding: 2.5rem; margin-bottom: 3rem;">
+                <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin-bottom: 1rem;">
+                    Platform Engineering Architecture
+                </h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; font-size: 0.9rem;">
+                    <div style="padding: 1rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+                        <div style="font-weight: 700; color: var(--terracotta-primary); margin-bottom: 0.25rem;">Backend Engine</div>
+                        <div style="color: var(--text-main); font-weight: 600;">Java 21 LTS</div>
+                        <div style="color: var(--text-muted); font-size: 0.8rem;">Modern language features &amp; records</div>
+                    </div>
+                    <div style="padding: 1rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+                        <div style="font-weight: 700; color: var(--terracotta-primary); margin-bottom: 0.25rem;">Framework</div>
+                        <div style="color: var(--text-main); font-weight: 600;">Spring Boot 3.3.5</div>
+                        <div style="color: var(--text-muted); font-size: 0.8rem;">MVC, Spring Data JPA, HikariCP</div>
+                    </div>
+                    <div style="padding: 1rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+                        <div style="font-weight: 700; color: var(--terracotta-primary); margin-bottom: 0.25rem;">Database Tier</div>
+                        <div style="color: var(--text-main); font-weight: 600;">MySQL 8.0 / H2</div>
+                        <div style="color: var(--text-muted); font-size: 0.8rem;">ACID compliant, zero-config fallbacks</div>
+                    </div>
+                    <div style="padding: 1rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+                        <div style="font-weight: 700; color: var(--terracotta-primary); margin-bottom: 0.25rem;">Design System</div>
+                        <div style="color: var(--text-main); font-weight: 600;">Terracotta Minimal</div>
+                        <div style="color: var(--text-muted); font-size: 0.8rem;">#B65E43 Warm Aesthetic</div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <div th:replace="~{layout/base :: footer}"></div>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

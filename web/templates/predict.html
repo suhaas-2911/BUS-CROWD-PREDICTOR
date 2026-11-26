@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crowd Prediction Dashboard | Bus Crowd Predictor</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+    <!-- Chart.js for 24-hour crowd curve -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Breadcrumbs & Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+                        <a th:href="@{/}">Home</a>
+                        <span>/</span>
+                        <span style="color: var(--terracotta-primary); font-weight: 600;">Crowd Prediction Dashboard</span>
+                    </div>
+                    <h1 style="font-size: 2.25rem;">Live Crowd Prediction Dashboard</h1>
+                </div>
+
+                <!-- Quick Actions -->
+                <div style="display: flex; gap: 0.75rem;">
+                    <a th:href="@{/compare(routeId=${selectedRoute != null ? selectedRoute.id : 1})}" class="btn btn-secondary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="20" x2="18" y2="10"></line>
+                            <line x1="12" y1="20" x2="12" y2="4"></line>
+                            <line x1="6" y1="20" x2="6" y2="14"></line>
+                        </svg>
+                        <span>Compare Alternate Buses</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- SEARCH / FILTER CONTROLS BAR -->
+            <div class="card" style="margin-bottom: 2rem; padding: 1.5rem;">
+                <form th:action="@{/predict}" method="post" th:object="${predictionRequest}">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: flex-end;">
+                        
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Selected Route</label>
+                            <select id="routeSelect" class="form-control" th:field="*{routeId}">
+                                <option th:each="r : ${routes}" th:value="${r.id}" 
+                                        th:selected="${selectedRoute != null and selectedRoute.id == r.id}"
+                                        th:text="${'Route ' + r.routeNumber + ' - ' + r.routeName}">
+                                    Route 42 - Vijayawada Airport Link
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Departure Date</label>
+                            <input type="date" class="form-control" th:field="*{travelDate}">
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Departure Time</label>
+                            <input type="time" class="form-control" th:field="*{travelTime}">
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Condition Modifier</label>
+                            <select class="form-control" th:field="*{weatherCondition}">
+                                <option value="CLEAR">☀️ Normal Weather</option>
+                                <option value="RAIN">🌧️ Rain (+18% Demand)</option>
+                                <option value="STORM">⛈️ Severe Weather (+25%)</option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; align-items: flex-end;">
+                            <button type="submit" class="btn btn-primary" style="width: 100%; height: 44px;">
+                                Refresh Forecast
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- MAIN PREDICTION RESULT SECTION (when result is present) -->
+            <div th:if="${result != null}">
+                
+                <!-- TOP BANNER: ROUTE & LIVE TELEMETRY INTEGRITY STATUS -->
+                <div class="card" style="margin-bottom: 2rem; padding: 1.75rem; background: linear-gradient(135deg, var(--bg-surface) 0%, var(--terracotta-ultra-light) 100%);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
+                        <div style="display: flex; align-items: center; gap: 1rem;">
+                            <div style="background-color: var(--terracotta-primary); color: #fff; font-size: 1.5rem; font-weight: 800; width: 56px; height: 56px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                                <span th:text="${result.routeNumber}">42</span>
+                            </div>
+                            <div>
+                                <h2 style="font-size: 1.6rem; margin-bottom: 0.2rem;" th:text="${result.routeName}">Vijayawada Airport Link</h2>
+                                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">
+                                    <span th:text="${result.origin}">Vijayawada PNBS</span>
+                                    <span>&rarr;</span>
+                                    <span th:text="${result.destination}">Vijayawada International Airport, Gannavaram</span>
+                                    <span>&bull;</span>
+                                    <span th:text="${'Vehicle: ' + result.busNumber + ' (' + result.busModel + ')'}">Vehicle: AP-16-4201</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Integrity Label (Live vs Estimated) -->
+                        <div>
+                            <div th:if="${result.liveTelemetryAvailable}" class="badge-live-telemetry">
+                                <span class="live-pulse"></span>
+                                <span>LIVE APC SENSOR STREAM ACTIVE</span>
+                            </div>
+                            <div th:unless="${result.liveTelemetryAvailable}" class="badge-simulated">
+                                <span>HISTORICAL AI PREDICTIVE MODEL (SIMULATED CALIBRATION)</span>
+                            </div>
+                            <div style="font-size: 0.78rem; color: var(--text-muted); text-align: right; margin-top: 0.35rem;">
+                                Confidence Score: <strong style="color: var(--terracotta-primary);" th:text="${#numbers.formatPercent(result.confidenceScore, 1, 0)}">93%</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 MAIN METRIC CARDS GRID -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    
+                    <!-- 1. Occupancy & Category -->
+                    <div class="card" style="text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                        <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.75rem;">Estimated Density</span>
+                        
+                        <!-- Dial Gauge Component -->
+                        <div class="dial-gauge-wrapper">
+                            <svg class="dial-gauge-svg" viewBox="0 0 160 160">
+                                <circle class="dial-circle-bg" cx="80" cy="80" r="70"></circle>
+                                <circle class="dial-circle-progress" cx="80" cy="80" r="70"
+                                        th:style="${'stroke: ' + result.crowdLevel.hexColor}"
+                                        th:attr="data-occupancy=${result.occupancyPercentage}"></circle>
+                            </svg>
+                            <div class="dial-gauge-center">
+                                <div class="dial-gauge-val" th:text="${#numbers.formatDecimal(result.occupancyPercentage, 1, 0) + '%'}">78%</div>
+                                <div class="dial-gauge-sub">Occupancy</div>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 0.75rem;">
+                            <span class="crowd-badge" th:classappend="${result.crowdLevel.cssClass}">
+                                <span class="crowd-badge-dot"></span>
+                                <span th:text="${result.crowdLevel.label}">High Crowd</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- 2. Passenger Counts & Capacity -->
+                    <div class="card">
+                        <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Passenger Census</span>
+                        <div style="font-size: 2.5rem; font-weight: 800; color: var(--text-main); margin: 0.5rem 0 0.25rem 0;">
+                            <span th:text="${result.predictedPassengers}">38</span>
+                            <span style="font-size: 1.1rem; font-weight: 500; color: var(--text-muted);">/ <span th:text="${result.seatingCapacity}">48</span> seated</span>
+                        </div>
+                        
+                        <div class="occupancy-track">
+                            <div class="occupancy-fill" 
+                                 th:classappend="${result.crowdLevel == T(com.buspredict.model.CrowdLevel).LOW ? 'fill-green' : (result.crowdLevel == T(com.buspredict.model.CrowdLevel).MODERATE ? 'fill-yellow' : (result.crowdLevel == T(com.buspredict.model.CrowdLevel).HIGH ? 'fill-orange' : 'fill-red'))}"
+                                 th:style="${'width: ' + (result.occupancyPercentage > 100 ? 100 : result.occupancyPercentage) + '%;'}">
+                            </div>
+                        </div>
+
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.3rem;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Max Seated Capacity:</span>
+                                <strong th:text="${result.seatingCapacity + ' seats'}">48 seats</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Max Standing Capacity:</span>
+                                <strong th:text="${result.standingCapacity + ' stands'}">30 stands</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Total Vehicle Capacity:</span>
+                                <strong th:text="${result.totalCapacity + ' passengers'}">78 passengers</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Seat Availability & Commuter Experience -->
+                    <div class="card">
+                        <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Seat Availability</span>
+                        <div style="font-size: 2.5rem; font-weight: 800; margin: 0.5rem 0 0.25rem 0;"
+                             th:style="${result.availableSeats > 5 ? 'color: var(--crowd-green);' : (result.availableSeats > 0 ? 'color: var(--crowd-yellow);' : 'color: var(--crowd-red);')}">
+                            <span th:text="${result.availableSeats}">10</span>
+                            <span style="font-size: 1.1rem; font-weight: 500; color: var(--text-muted);">seats free</span>
+                        </div>
+
+                        <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1rem;" th:text="${result.crowdLevel.description}">
+                            Few seats left, light standing expected during central stops.
+                        </p>
+
+                        <div style="background-color: var(--bg-subtle); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.82rem;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                                <span>Standing Room Left:</span>
+                                <strong th:text="${result.availableStanding + ' slots'}">22 slots</strong>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Boarding Delay Risk:</span>
+                                <strong th:text="${result.occupancyPercentage > 85 ? 'Elevated (+4 min)' : 'Minimal / On Time'}">Minimal</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. Target Departure Window -->
+                    <div class="card">
+                        <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Departure Schedule</span>
+                        <div style="font-size: 2rem; font-weight: 800; color: var(--terracotta-primary); margin: 0.5rem 0 0.25rem 0;" 
+                             th:text="${#temporals.format(result.targetDateTime, 'HH:mm')}">
+                            08:30
+                        </div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;" 
+                             th:text="${#temporals.format(result.targetDateTime, 'EEEE, MMMM d, yyyy')}">
+                            Wednesday, November 18
+                        </div>
+
+                        <div style="border-top: 1px solid var(--border-light); padding-top: 0.75rem;">
+                            <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Smart Suggestion:</span>
+                            <p style="font-size: 0.85rem; color: var(--text-main); margin-top: 0.25rem;">
+                                Traveling 15 mins earlier or later can reduce crowd exposure by up to 28%.
+                            </p>
+                            <a th:href="@{/compare(routeId=${result.routeId}, time=${#temporals.format(result.targetDateTime, 'HH:mm')})}" 
+                               style="font-size: 0.85rem; font-weight: 700; color: var(--terracotta-primary); display: inline-block; margin-top: 0.5rem;">
+                                Compare Departure Slots &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- COACH SEAT OCCUPANCY VISUALIZATION (Top-Down Seat Layout Map) -->
+                <div class="card" style="margin-bottom: 2rem;">
+                    <div class="card-header">
+                        <div>
+                            <h3 style="font-size: 1.25rem;">On-Board Coach Seating Density Visualizer</h3>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);">
+                                Top-down schematic representation of occupied vs available passenger seats.
+                            </span>
+                        </div>
+                        <div style="display: flex; gap: 1rem; font-size: 0.82rem;">
+                            <div style="display: flex; align-items: center; gap: 0.35rem;">
+                                <div class="bus-seat seat-available" style="width: 18px; height: 18px;"></div>
+                                <span>Free Seat (<span th:text="${result.availableSeats}">10</span>)</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.35rem;">
+                                <div class="bus-seat seat-occupied" style="width: 18px; height: 18px;"></div>
+                                <span>Occupied (<span th:text="${result.predictedPassengers > result.seatingCapacity ? result.seatingCapacity : result.predictedPassengers}">38</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Coach Bus Exterior Shell & Seat Rows -->
+                    <div class="coach-map-container">
+                        <div class="coach-header-driver">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div class="steering-wheel-icon">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                        <circle cx="12" cy="12" r="10"></circle>
+                                        <line x1="12" y1="2" x2="12" y2="12"></line>
+                                        <line x1="12" y1="12" x2="4" y2="18"></line>
+                                        <line x1="12" y1="12" x2="20" y2="18"></line>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <strong style="font-size: 0.85rem;">Front Boarding Door & Driver Cabin</strong>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);" th:text="${result.busModel}">APSRTC Express</div>
+                                </div>
+                            </div>
+                            <span class="badge-live-telemetry" style="font-size: 0.7rem;">FRONT ENTRY</span>
+                        </div>
+
+                        <!-- 48-seat simulated grid: 12 rows of 4 seats (2 left, aisle, 2 right) -->
+                        <div style="display: flex; flex-direction: column; gap: 0.6rem;">
+                            <!-- Top Seat Row Pair (Window + Aisle) -->
+                            <div style="display: flex; justify-content: space-between; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
+                                <div th:each="i : ${#numbers.sequence(1, 12)}" class="seat-row">
+                                    <div class="bus-seat" 
+                                         th:classappend="${(i * 4 - 3) <= result.predictedPassengers} ? 'seat-occupied' : 'seat-available'"
+                                         th:text="${i * 4 - 3}">1</div>
+                                    <div class="bus-seat" 
+                                         th:classappend="${(i * 4 - 2) <= result.predictedPassengers} ? 'seat-occupied' : 'seat-available'"
+                                         th:text="${i * 4 - 2}">2</div>
+                                </div>
+                            </div>
+
+                            <!-- Central Aisle -->
+                            <div class="coach-aisle">
+                                &larr; &bull; &bull; &bull; &bull; WALKING AISLE &amp; STANDING CORRIDOR &bull; &bull; &bull; &bull; &rarr;
+                            </div>
+
+                            <!-- Bottom Seat Row Pair (Aisle + Window) -->
+                            <div style="display: flex; justify-content: space-between; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.5rem;">
+                                <div th:each="i : ${#numbers.sequence(1, 12)}" class="seat-row">
+                                    <div class="bus-seat" 
+                                         th:classappend="${(i * 4 - 1) <= result.predictedPassengers} ? 'seat-occupied' : 'seat-available'"
+                                         th:text="${i * 4 - 1}">3</div>
+                                    <div class="bus-seat" 
+                                         th:classappend="${(i * 4) <= result.predictedPassengers} ? 'seat-occupied' : 'seat-available'"
+                                         th:text="${i * 4}">4</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2-COLUMN SECTION: HOURLY CHART & STOP PROGRESSION -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                    
+                    <!-- 1. 24-Hour Crowd Distribution Curve -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 style="font-size: 1.15rem;">24-Hour Route Crowd Profile</h3>
+                                <span style="font-size: 0.82rem; color: var(--text-muted);">Diurnal rush-hour curve for Route <span th:text="${result.routeNumber}">42</span></span>
+                            </div>
+                        </div>
+                        <div style="height: 250px; position: relative;">
+                            <canvas id="hourlyTrendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 2. Transparent Contributing Factors Breakdown -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <h3 style="font-size: 1.15rem;">Prediction Model Factors</h3>
+                                <span style="font-size: 0.82rem; color: var(--text-muted);">Explainable multi-variable Bayesian breakdown</span>
+                            </div>
+                        </div>
+
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.75rem;">
+                            <li th:each="factor : ${result.contributingFactors}" 
+                                style="background-color: var(--bg-subtle); padding: 0.75rem 1rem; border-radius: var(--radius-sm); font-size: 0.88rem; display: flex; align-items: flex-start; gap: 0.6rem;">
+                                <span style="color: var(--terracotta-primary); font-size: 1.1rem; line-height: 1;">&bull;</span>
+                                <span th:text="${factor}">Morning Rush Surge: Heavy commute volume detected (+38%)</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- STOP-BY-STOP ACCUMULATION TABLE -->
+                <div class="card" style="margin-bottom: 2rem;" th:if="${not #lists.isEmpty(result.stopProgression)}">
+                    <div class="card-header">
+                        <div>
+                            <h3 style="font-size: 1.15rem;">Stop-by-Stop Passenger Progression</h3>
+                            <span style="font-size: 0.82rem; color: var(--text-muted);">Projected boarding accumulation and egress patterns along corridor stops</span>
+                        </div>
+                    </div>
+
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                            <thead>
+                                <tr style="border-bottom: 2px solid var(--border-light); color: var(--text-muted);">
+                                    <th style="padding: 0.75rem 1rem;">Seq</th>
+                                    <th style="padding: 0.75rem 1rem;">Stop Name</th>
+                                    <th style="padding: 0.75rem 1rem;">Est. Passengers</th>
+                                    <th style="padding: 0.75rem 1rem;">Occupancy</th>
+                                    <th style="padding: 0.75rem 1rem;">Crowd Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="s : ${result.stopProgression}" style="border-bottom: 1px solid var(--border-light);">
+                                    <td style="padding: 0.75rem 1rem; font-weight: 700; color: var(--terracotta-primary);" th:text="${s.sequence}">1</td>
+                                    <td style="padding: 0.75rem 1rem; font-weight: 600;" th:text="${s.stopName}">Pandit Nehru Bus Station (PNBS)</td>
+                                    <td style="padding: 0.75rem 1rem;" th:text="${s.expectedPassengers + ' pax'}">35 pax</td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                            <span style="width: 40px; font-weight: 700;" th:text="${s.occupancy + '%'}">72%</span>
+                                            <div class="occupancy-track" style="margin: 0; width: 120px;">
+                                                <div class="occupancy-fill" 
+                                                     th:classappend="${s.occupancy <= 40 ? 'fill-green' : (s.occupancy <= 70 ? 'fill-yellow' : (s.occupancy <= 90 ? 'fill-orange' : 'fill-red'))}"
+                                                     th:style="${'width: ' + (s.occupancy > 100 ? 100 : s.occupancy) + '%;'}"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td style="padding: 0.75rem 1rem;">
+                                        <span class="crowd-badge" 
+                                              th:classappend="${s.occupancy <= 40 ? 'crowd-green' : (s.occupancy <= 70 ? 'crowd-yellow' : (s.occupancy <= 90 ? 'crowd-orange' : 'crowd-red'))}"
+                                              style="padding: 0.2rem 0.6rem; font-size: 0.75rem;" 
+                                              th:text="${s.crowdCategory}">
+                                            Moderate
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-bottom" style="border: none; padding-top: 0;">
+            <div>&copy; 2026 <strong>Bus Crowd Predictor</strong> &bull; Travel Smarter. Skip the Crowd.</div>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/app.js}"></script>
+
+    <!-- Chart.js 24-hour Initialization -->
+    <script th:inline="javascript" th:if="${result != null}">
+        /*<![CDATA[*/
+        const hourlyData = /*[[${result.hourlyTrend}]]*/ [];
+        if (hourlyData && hourlyData.length > 0) {
+            const ctx = document.getElementById('hourlyTrendChart').getContext('2d');
+            const labels = hourlyData.map(d => d.timeLabel);
+            const values = hourlyData.map(d => d.occupancy);
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Projected Occupancy (%)',
+                        data: values,
+                        borderColor: '#B65E43', // Terracotta primary
+                        backgroundColor: 'rgba(182, 94, 67, 0.12)',
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.35,
+                        pointBackgroundColor: '#B65E43',
+                        pointBorderColor: '#FFFFFF',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + '% Occupancy';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) { return value + '%'; }
+                            },
+                            grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+        /*]]>*/
+    </script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="admin-nav">
+    <div style="background-color: var(--bg-surface); border-bottom: 1px solid var(--border-light); margin-bottom: 2rem;">
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 1rem 0;">
+            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <div style="background-color: var(--terracotta-primary); color: #fff; width: 32px; height: 32px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800;">
+                        ⚙️
+                    </div>
+                    <span style="font-weight: 800; font-size: 1.05rem; letter-spacing: -0.02em; color: var(--text-main);">
+                        DISPATCHER <span style="color: var(--terracotta-primary);">CONTROL</span>
+                    </span>
+                </div>
+
+                <nav style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <a th:href="@{/admin/dashboard}" class="btn btn-sm"
+                       th:classappend="${activeAdminNav == 'dashboard'} ? 'btn-primary' : 'btn-secondary'">
+                        Overview
+                    </a>
+                    <a th:href="@{/admin/routes}" class="btn btn-sm"
+                       th:classappend="${activeAdminNav == 'routes'} ? 'btn-primary' : 'btn-secondary'">
+                        Routes
+                    </a>
+                    <a th:href="@{/admin/buses}" class="btn btn-sm"
+                       th:classappend="${activeAdminNav == 'buses'} ? 'btn-primary' : 'btn-secondary'">
+                        Fleet &amp; Capacities
+                    </a>
+                    <a th:href="@{/admin/telemetry}" class="btn btn-sm"
+                       th:classappend="${activeAdminNav == 'telemetry'} ? 'btn-primary' : 'btn-secondary'">
+                        Telemetry Simulator
+                    </a>
+                    <a th:href="@{/admin/analytics}" class="btn btn-sm"
+                       th:classappend="${activeAdminNav == 'analytics'} ? 'btn-primary' : 'btn-secondary'">
+                        Analytics
+                    </a>
+                </nav>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 1rem;">
+                <a th:href="@{/}" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 0.4rem;">
+                    <span>&larr; Public Site</span>
+                </a>
+                <a th:href="@{/admin/logout}" class="btn btn-secondary btn-sm" style="color: var(--crowd-red); border-color: rgba(220, 38, 38, 0.3);">
+                    Logout
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash message alerts -->
+    <div class="container" style="margin-bottom: 1.5rem;" th:if="${successMessage != null or errorMessage != null}">
+        <div th:if="${successMessage != null}" class="card" 
+             style="padding: 1rem 1.25rem; background-color: var(--crowd-green-bg); border-color: var(--crowd-green-border); color: var(--crowd-green-text); font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
+            <span>✓</span>
+            <span th:text="${successMessage}">Operation successful!</span>
+        </div>
+        <div th:if="${errorMessage != null}" class="card" 
+             style="padding: 1rem 1.25rem; background-color: var(--crowd-red-bg); border-color: var(--crowd-red-border); color: var(--crowd-red-text); font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
+            <span>⚠</span>
+            <span th:text="${errorMessage}">An error occurred.</span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

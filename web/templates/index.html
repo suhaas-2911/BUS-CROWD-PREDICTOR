@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bus Crowd Predictor | Travel Smarter. Skip the Crowd.</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+
+    <main class="main-content">
+        <!-- 1. HERO SECTION -->
+        <section class="hero-section">
+            <div class="container">
+                <div class="hero-tagline-badge">
+                    <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: var(--terracotta-primary);"></span>
+                    <span>AI-Powered Transit Intelligence</span>
+                </div>
+                <h1 class="hero-title">
+                    Travel Smarter.<br>
+                    <span>Skip the Crowd.</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Predict passenger density in buses before you leave home. Find guaranteed seats, bypass overcrowded coaches, and commute with total peace of mind.
+                </p>
+
+                <!-- 2. BUS ROUTE SEARCH SECTION (Hero Search Card) -->
+                <div class="card" style="max-width: 980px; margin: 0 auto; text-align: left; padding: 2rem; border-color: rgba(182, 94, 67, 0.25); box-shadow: 0 16px 40px -8px rgba(182, 94, 67, 0.12);">
+                    <form th:action="@{/predict}" method="post" th:object="${predictionRequest}">
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1.25rem; align-items: flex-end;">
+                            
+                            <!-- Route Select -->
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="routeSelect">Transit Corridor / Route</label>
+                                <select id="routeSelect" class="form-control" th:field="*{routeId}" required>
+                                    <option th:each="r : ${routes}" th:value="${r.id}" 
+                                            th:text="${'Route ' + r.routeNumber + ' - ' + r.routeName + ' (' + r.origin + ' → ' + r.destination + ')'}">
+                                        Route 42 - Skyline Express
+                                    </option>
+                                </select>
+                            </div>
+
+                            <!-- Origin Boarding Stop -->
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label" for="originSelect">Boarding Stop (Optional)</label>
+                                <select id="originSelect" class="form-control" th:field="*{origin}">
+                                    <option value="">Any Stop (Full Route)</option>
+                                    <option value="Pandit Nehru Bus Station (PNBS)">Pandit Nehru Bus Station (PNBS)</option>
+                                    <option value="Benz Circle">Benz Circle</option>
+                                    <option value="Ramavarappadu Ring">Ramavarappadu Ring</option>
+                                    <option value="Enikepadu">Enikepadu</option>
+                                    <option value="Vijayawada International Airport">Vijayawada International Airport</option>
+                                    <option value="Guntur RTC Bus Station">Guntur RTC Bus Station</option>
+                                    <option value="Namburu">Namburu</option>
+                                    <option value="Kaza Toll Plaza">Kaza Toll Plaza</option>
+                                    <option value="Mangalagiri">Mangalagiri</option>
+                                    <option value="AIIMS Mangalagiri">AIIMS Mangalagiri</option>
+                                    <option value="Tenali RTC Bus Station">Tenali RTC Bus Station</option>
+                                    <option value="Tenali Railway Station">Tenali Railway Station</option>
+                                    <option value="Angalakuduru">Angalakuduru</option>
+                                    <option value="Vaddeswaram">Vaddeswaram</option>
+                                    <option value="Mangalagiri Bus Stand">Mangalagiri Bus Stand</option>
+                                    <option value="Vijayawada Railway Station">Vijayawada Railway Station</option>
+                                    <option value="Governorpet">Governorpet</option>
+                                    <option value="Tadigadapa">Tadigadapa</option>
+                                    <option value="Poranki">Poranki</option>
+                                    <option value="Brodipet">Brodipet</option>
+                                    <option value="Arundelpet">Arundelpet</option>
+                                    <option value="Guntur Medical College">Guntur Medical College</option>
+                                    <option value="Gorantla">Gorantla</option>
+                                </select>
+                            </div>
+
+                            <!-- Travel Date -->
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">Travel Date</label>
+                                <input type="date" class="form-control" th:field="*{travelDate}" required>
+                            </div>
+
+                            <!-- Departure Time -->
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label class="form-label">Departure Time</label>
+                                <input type="time" class="form-control" th:field="*{travelTime}" required>
+                            </div>
+
+                            <!-- Predict Button -->
+                            <div style="display: flex; align-items: flex-end;">
+                                <button type="submit" class="btn btn-primary" style="width: 100%; height: 48px; font-size: 1rem;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="11" cy="11" r="8"></circle>
+                                        <path d="m21 21-4.3-4.3"></path>
+                                    </svg>
+                                    <span>Predict Crowd</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Weather & Modifier Quick Select -->
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border-light); font-size: 0.88rem; color: var(--text-muted);">
+                            <div style="display: flex; align-items: center; gap: 1.5rem;">
+                                <span>Weather Condition:</span>
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                    <input type="radio" th:field="*{weatherCondition}" value="CLEAR" checked> ☀️ Clear / Normal
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                    <input type="radio" th:field="*{weatherCondition}" value="RAIN"> 🌧️ Rain / Surge
+                                </label>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <label style="display: flex; align-items: center; gap: 0.35rem; cursor: pointer;">
+                                    <input type="checkbox" th:field="*{holiday}"> Public Holiday Schedule
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. LIVE TRANSIT CROWD STATISTICS TICKER -->
+        <section class="container" style="margin-top: 1rem; margin-bottom: 3.5rem;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" th:text="${stats.totalRoutes}">6</div>
+                    <div class="stat-label">Corridors Monitored</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" th:text="${stats.activeBuses}">18</div>
+                    <div class="stat-label">Active Buses in Fleet</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" th:text="${stats.averageNetworkCrowdPercentage} + '%'">58%</div>
+                    <div class="stat-label">Network Average Occupancy</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" style="color: var(--crowd-green);" th:text="${stats.liveTelemetrySensorsOnline}">22</div>
+                    <div class="stat-label">
+                        <span class="live-pulse" style="display: inline-block; vertical-align: middle; margin-right: 4px;"></span>
+                        Live APC Sensors Online
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. POPULAR BUS ROUTES (Interactive Route Cards with Crowd Glance) -->
+        <section class="container" style="margin-bottom: 4rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+                <div>
+                    <span style="color: var(--terracotta-primary); font-weight: 700; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.05em;">Metropolitan Network</span>
+                    <h2 style="font-size: 2rem; margin-top: 0.25rem;">Popular Bus Routes</h2>
+                </div>
+                <a th:href="@{/routes}" class="btn btn-secondary btn-sm">View All Routes &rarr;</a>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem;">
+                <div th:each="route : ${routes}" class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div style="background-color: var(--terracotta-primary); color: #fff; font-weight: 800; font-size: 1.1rem; width: 44px; height: 44px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                                    <span th:text="${route.routeNumber}">42</span>
+                                </div>
+                                <div>
+                                    <h3 style="font-size: 1.1rem;" th:text="${route.routeName}">Downtown Skyline Express</h3>
+                                    <span style="font-size: 0.82rem; color: var(--text-muted);" th:text="${route.distanceKm + ' km • ~' + route.averageDurationMinutes + ' min transit'}">14.8 km • ~38 min transit</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Route Path Points -->
+                        <div style="background-color: var(--bg-subtle); padding: 0.85rem 1rem; border-radius: var(--radius-md); margin-bottom: 1.25rem; font-size: 0.88rem;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--terracotta-primary);"></span>
+                                <strong th:text="${route.origin}">Central Station</strong>
+                            </div>
+                            <div style="padding-left: 3px; border-left: 2px dashed var(--border-light); margin-left: 3px; height: 12px;"></div>
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="width: 8px; height: 8px; border-radius: 50%; background-color: var(--terracotta-secondary);"></span>
+                                <span style="color: var(--text-muted);" th:text="${route.destination}">Marina Bay Terminal</span>
+                            </div>
+                        </div>
+
+                        <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 1.25rem;" th:text="${route.description}">
+                            High-frequency artery linking the main railway terminal to the financial center.
+                        </p>
+                    </div>
+
+                    <div style="display: flex; gap: 0.75rem; border-top: 1px solid var(--border-light); padding-top: 1rem;">
+                        <a th:href="@{/predict(routeId=${route.id})}" class="btn btn-primary btn-sm" style="flex: 1;">
+                            Predict Crowd
+                        </a>
+                        <a th:href="@{/compare(routeId=${route.id})}" class="btn btn-secondary btn-sm" style="flex: 1;">
+                            Compare Buses
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. HOW IT WORKS SECTION (Interactive Flow & Visuals) -->
+        <section class="container" style="margin-bottom: 4rem;">
+            <div style="text-align: center; max-width: 680px; margin: 0 auto 3rem auto;">
+                <span style="color: var(--terracotta-primary); font-weight: 700; font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.05em;">Intelligent Architecture</span>
+                <h2 style="font-size: 2.2rem; margin-top: 0.35rem;">How Bus Crowd Predictor Works</h2>
+                <p style="color: var(--text-muted); margin-top: 0.5rem;">
+                    Combining real-time on-board automated passenger count (APC) telemetry with multi-variable Bayesian historical models.
+                </p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 3rem;">
+                <div class="card" style="text-align: center;">
+                    <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background-color: var(--terracotta-light); color: var(--terracotta-primary); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; margin: 0 auto 1.25rem auto;">
+                        1
+                    </div>
+                    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Live Telemetry Ingestion</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+                        Active buses transmit real-time on-board passenger sensor counts, doorway optical counters, and GPS stop tracking.
+                    </p>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background-color: var(--terracotta-light); color: var(--terracotta-primary); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; margin: 0 auto 1.25rem auto;">
+                        2
+                    </div>
+                    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Multi-Factor Temporal AI</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+                        Analyzes diurnal rush-hour peaks, weekday vs weekend schedules, route popularity indexes, and inclement weather multipliers.
+                    </p>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background-color: var(--terracotta-light); color: var(--terracotta-primary); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; margin: 0 auto 1.25rem auto;">
+                        3
+                    </div>
+                    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Density Categorization</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+                        Translates raw passenger numbers into four clear categories: Low (Green), Moderate (Yellow), High (Orange), and Very High (Red).
+                    </p>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <div style="width: 52px; height: 52px; border-radius: var(--radius-md); background-color: var(--terracotta-light); color: var(--terracotta-primary); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800; margin: 0 auto 1.25rem auto;">
+                        4
+                    </div>
+                    <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Smart Bus Pick</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+                        Compares upcoming buses on the corridor and highlights the least crowded bus with guaranteed seats, saving stress and delay.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Problem vs Solution Visual Card -->
+            <div class="card" style="overflow: hidden; padding: 0;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));">
+                    <div style="padding: 2.5rem; display: flex; flex-direction: column; justify-content: center;">
+                        <span style="color: var(--crowd-red); font-weight: 700; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em;">The Commuter Reality</span>
+                        <h3 style="font-size: 1.75rem; margin: 0.5rem 0 1rem 0;">No More Boarding Packed Buses Blindly</h3>
+                        <p style="color: var(--text-muted); line-height: 1.6; font-size: 0.95rem; margin-bottom: 1.5rem;">
+                            Before Bus Crowd Predictor, commuters had zero visibility into whether the arriving bus was already packed to maximum standing capacity. 
+                            Our predictive engine gives you the exact occupancy before you step out the door.
+                        </p>
+                        <div>
+                            <a th:href="@{/predict}" class="btn btn-primary">Try Live Prediction Now</a>
+                        </div>
+                    </div>
+                    <div style="position: relative; min-height: 260px; background-color: var(--bg-subtle);">
+                        <img th:src="@{/images/bus-terracotta-solution.jpg}" alt="Modern smart bus solution" 
+                             style="width: 100%; height: 100%; object-fit: cover; display: block;" 
+                             onerror="this.style.display='none';">
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-bottom" style="border: none; padding-top: 0;">
+            <div>&copy; 2026 <strong>Bus Crowd Predictor</strong> &bull; Travel Smarter. Skip the Crowd.</div>
+            <div style="display: flex; gap: 1rem;">
+                <a th:href="@{/predict}">Predict</a>
+                <a th:href="@{/compare}">Compare</a>
+                <a th:href="@{/admin}">Admin</a>
+            </div>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

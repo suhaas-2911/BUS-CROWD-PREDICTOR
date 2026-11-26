@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav class="site-header" th:fragment="navbar">
+    <div class="container nav-container">
+        <!-- Brand Logo -->
+        <a th:href="@{/}" class="brand-logo">
+            <div class="brand-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 6v6"></path>
+                    <path d="M16 6v6"></path>
+                    <path d="M4 18h16"></path>
+                    <rect width="18" height="16" x="3" y="3" rx="4"></rect>
+                    <path d="M7 21h2"></path>
+                    <path d="M15 21h2"></path>
+                </svg>
+            </div>
+            <div>
+                <span style="letter-spacing: -0.04em;">BUS CROWD</span>
+                <span style="color: var(--terracotta-primary); font-weight: 800;"> PREDICTOR</span>
+            </div>
+        </a>
+
+        <!-- Navigation Links -->
+        <ul class="nav-links">
+            <li>
+                <a th:href="@{/}" class="nav-link" th:classappend="${activeNav == 'home'} ? 'active' : ''">Home</a>
+            </li>
+            <li>
+                <a th:href="@{/predict}" class="nav-link" th:classappend="${activeNav == 'predict'} ? 'active' : ''">Predict Crowd</a>
+            </li>
+            <li>
+                <a th:href="@{/compare}" class="nav-link" th:classappend="${activeNav == 'compare'} ? 'active' : ''">Compare Buses</a>
+            </li>
+            <li>
+                <a th:href="@{/routes}" class="nav-link" th:classappend="${activeNav == 'routes'} ? 'active' : ''">Transit Routes</a>
+            </li>
+        </ul>
+
+        <!-- Right Actions -->
+        <div class="nav-actions">
+            <!-- Theme Toggle -->
+            <button id="themeToggleBtn" class="theme-toggle-btn" title="Toggle Light/Dark Theme" aria-label="Toggle Theme">
+                <span id="themeIcon">🌙</span>
+            </button>
+
+            <!-- Admin / Dispatcher Portal Link -->
+            <a th:href="@{/admin}" class="btn btn-secondary btn-sm" style="display: flex; align-items: center; gap: 0.4rem;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+                    <path d="M9 3v18"></path>
+                    <path d="M15 9h6"></path>
+                    <path d="M15 15h6"></path>
+                </svg>
+                <span>Dispatcher Admin</span>
+            </a>
+
+            <!-- Quick CTA -->
+            <a th:href="@{/predict}" class="btn btn-primary btn-sm">Check Live Crowd</a>
+        </div>
+    </div>
+</nav>
+</body>
+</html>

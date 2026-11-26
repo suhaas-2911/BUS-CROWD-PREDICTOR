@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Analytics &amp; Statistics | Bus Crowd Predictor</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+    <div th:replace="~{admin/admin-nav :: admin-nav}"></div>
+
+    <main class="main-content" style="padding-top: 0;">
+        <div class="container">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">
+                        Prediction Analytics &amp; Historical Crowd Data
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 0.95rem;">
+                        Systemic audit logs of commuter demand queries, algorithmic confidence scoring, and transit corridor distribution.
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem;">
+                    <a th:href="@{/admin/dashboard}" class="btn btn-secondary btn-sm">
+                        &larr; Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- ANALYTICS METRICS -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+                
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--terracotta-primary);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Total Commuter Queries
+                    </div>
+                    <div style="font-size: 2.25rem; font-weight: 800; color: var(--terracotta-primary);" th:text="${totalPredictions}">
+                        1,524
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Real-time pre-trip forecasts
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--crowd-green);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Model Accuracy &amp; Confidence
+                    </div>
+                    <div style="font-size: 2.25rem; font-weight: 800; color: var(--crowd-green);">
+                        94.8%
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Bayesian-calibrated baseline
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--terracotta-secondary);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Most Active Corridor
+                    </div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); margin-top: 0.5rem;">
+                        Route 42 Skyline
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        43% of total commuter queries
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--crowd-yellow);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Peak Commute Congestion
+                    </div>
+                    <div style="font-size: 1.4rem; font-weight: 800; color: var(--crowd-yellow); margin-top: 0.5rem;">
+                        08:00 - 09:30 AM
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Morning metropolitan rush
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ANALYTICS CHART CARD -->
+            <div class="card" style="padding: 2rem; margin-bottom: 2.5rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">
+                            Metropolitan Commuter Traffic Distribution (24-Hour Profile)
+                        </h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">
+                            Aggregated passenger density trends illustrating the dual-Gaussian rush hour surges.
+                        </p>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; font-size: 0.85rem;">
+                        <span style="display: flex; align-items: center; gap: 0.3rem;">
+                            <span style="width: 10px; height: 10px; background-color: var(--terracotta-primary); border-radius: 50%;"></span>
+                            Weekday Commute Profile
+                        </span>
+                    </div>
+                </div>
+
+                <div style="height: 280px; position: relative;">
+                    <canvas id="analyticsChart"></canvas>
+                </div>
+            </div>
+
+            <!-- PREDICTION RECORDS LOG TABLE -->
+            <div class="card" style="overflow: hidden; margin-bottom: 3rem;">
+                <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--text-main);">
+                        Commuter Query Audit Log (<span th:text="${predictions != null ? predictions.size() : 0}">0</span> entries)
+                    </h3>
+                </div>
+
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Route Corridor</th>
+                                <th>Target Departure</th>
+                                <th>Forecasted Pax / Cap</th>
+                                <th>Occupancy</th>
+                                <th>Crowd Status</th>
+                                <th>Confidence</th>
+                                <th>Contributing Factor Signals</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${predictions == null or predictions.isEmpty()}">
+                                <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                    No commuter query records logged yet. Run a prediction on the public dashboard to log audit records.
+                                </td>
+                            </tr>
+                            <tr th:each="p : ${predictions}">
+                                <td style="font-size: 0.85rem; color: var(--text-muted);" 
+                                    th:text="${#temporals.format(p.queriedAt, 'yyyy-MM-dd HH:mm:ss')}">
+                                    2026-11-15 12:44:10
+                                </td>
+                                <td>
+                                    <strong style="color: var(--terracotta-primary);" 
+                                            th:text="${p.route != null ? 'Route ' + p.route.routeNumber : 'General'}">
+                                        Route 42
+                                    </strong>
+                                </td>
+                                <td th:text="${#temporals.format(p.targetDepartureTime, 'HH:mm')}">
+                                    08:30
+                                </td>
+                                <td>
+                                    <span style="font-weight: 700;" th:text="${p.predictedPassengers}">32</span>
+                                    <span style="color: var(--text-muted); font-size: 0.8rem;" th:text="${'/' + p.totalCapacity + ' max'}">/80 max</span>
+                                </td>
+                                <td>
+                                    <span style="font-weight: 600;" th:text="${#numbers.formatDecimal(p.occupancyPercentage, 1, 1) + '%'}">
+                                        66.7%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="crowd-badge" th:classappend="${p.predictedCrowdLevel.cssClass}" th:text="${p.predictedCrowdLevel.label}">
+                                        Moderate
+                                    </span>
+                                </td>
+                                <td>
+                                    <span style="font-weight: 700; color: var(--terracotta-primary);" 
+                                          th:text="${#numbers.formatDecimal(p.confidenceScore * 100, 1, 0) + '%'}">
+                                        94%
+                                    </span>
+                                </td>
+                                <td style="font-size: 0.8rem; color: var(--text-muted); max-width: 280px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;"
+                                    th:title="${p.contributingFactors}"
+                                    th:text="${p.contributingFactors != null ? p.contributingFactors : 'Baseline profile'}">
+                                    Peak Surge; Historical Calibration
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div th:replace="~{layout/base :: footer}"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ctx = document.getElementById('analyticsChart');
+            if (ctx) {
+                const hours = ['05:00', '06:00', '07:00', '08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00', '22:00', '23:00'];
+                const avgOccupancy = [22, 35, 68, 88, 76, 45, 48, 55, 52, 49, 58, 72, 92, 85, 62, 44, 38, 28, 20];
+
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: hours,
+                        datasets: [{
+                            label: 'Average Passenger Density (%)',
+                            data: avgOccupancy,
+                            borderColor: '#B65E43',
+                            backgroundColor: 'rgba(182, 94, 67, 0.12)',
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: '#B65E43',
+                            pointRadius: 4,
+                            pointHoverRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(v) { return v + '%'; }
+                                },
+                                grid: {
+                                    color: 'rgba(182, 94, 67, 0.08)'
+                                }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>

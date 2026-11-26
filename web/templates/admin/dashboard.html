@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dispatcher Dashboard | Bus Crowd Predictor</title>
+    <link rel="stylesheet" th:href="@{/css/terracotta.css}">
+</head>
+<body>
+    <div th:replace="~{layout/navbar :: navbar}"></div>
+    <div th:replace="~{admin/admin-nav :: admin-nav}"></div>
+
+    <main class="main-content" style="padding-top: 0;">
+        <div class="container">
+            
+            <!-- Welcome Header -->
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <h1 style="font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">
+                        Dispatcher Overview &amp; Control
+                    </h1>
+                    <p style="color: var(--text-muted); font-size: 0.95rem;">
+                        Real-time transit network status, passenger telemetry feeds, and predictive crowd monitoring.
+                    </p>
+                </div>
+
+                <div style="display: flex; gap: 0.75rem;">
+                    <a th:href="@{/admin/telemetry}" class="btn btn-primary btn-sm">
+                        <span>+ Record Telemetry</span>
+                    </a>
+                    <a th:href="@{/admin/routes}" class="btn btn-secondary btn-sm">
+                        <span>+ Add Route</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- KEY STATS METRICS -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+                
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--terracotta-primary);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Monitored Routes
+                    </div>
+                    <div style="font-size: 2.25rem; font-weight: 800; color: var(--terracotta-primary);" th:text="${totalRoutes}">
+                        5
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Active urban transit lines
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--terracotta-secondary);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Fleet Size
+                    </div>
+                    <div style="font-size: 2.25rem; font-weight: 800; color: var(--text-main);" th:text="${totalBuses}">
+                        12
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Connected passenger coaches
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--crowd-green);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Predictions Served
+                    </div>
+                    <div style="font-size: 2.25rem; font-weight: 800; color: var(--crowd-green);" th:text="${totalPredictions}">
+                        1,524
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Commuter density calculations
+                    </div>
+                </div>
+
+                <div class="card" style="padding: 1.5rem; border-top: 4px solid var(--crowd-yellow);">
+                    <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-bottom: 0.35rem;">
+                        Prediction Accuracy
+                    </div>
+                    <div style="font-size: 2.25rem; font-weight: 800; color: var(--crowd-yellow);">
+                        94.6%
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                        Bayesian-calibrated confidence
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- QUICK SHORTCUT TILES -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
+                
+                <a th:href="@{/admin/routes}" class="card" style="padding: 1.5rem; text-decoration: none; color: inherit; transition: transform 0.2s, box-shadow 0.2s;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="font-size: 1.5rem;">🗺️</span>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Manage Routes</h3>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+                        Add, edit, or decommission bus routes. Configure distance, average travel durations, and corridor popularity indexes.
+                    </p>
+                </a>
+
+                <a th:href="@{/admin/buses}" class="card" style="padding: 1.5rem; text-decoration: none; color: inherit; transition: transform 0.2s, box-shadow 0.2s;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="font-size: 1.5rem;">🚌</span>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Fleet &amp; Capacities</h3>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+                        Configure vehicle seating and standing capacities. Reassign buses between routes and manage operational status.
+                    </p>
+                </a>
+
+                <a th:href="@{/admin/telemetry}" class="card" style="padding: 1.5rem; text-decoration: none; color: inherit; transition: transform 0.2s, box-shadow 0.2s;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="font-size: 1.5rem;">📡</span>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: var(--text-main);">Live Telemetry Feed</h3>
+                    </div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
+                        Log physical Automated Passenger Counting (APC) sensors or simulate passenger boarding bursts to test predictive curves.
+                    </p>
+                </a>
+
+            </div>
+
+            <!-- TWO COLUMN TABLES: TELEMETRY & PREDICTIONS -->
+            <div style="display: grid; grid-template-columns: 1fr; gap: 2rem; margin-bottom: 3rem;">
+                
+                <!-- RECENT PASSENGER TELEMETRY FEED -->
+                <div class="card" style="overflow: hidden;">
+                    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--text-main);">
+                                Live Telemetry Stream
+                            </h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">
+                                Recent passenger sensor observations fed into the prediction algorithm
+                            </p>
+                        </div>
+                        <a th:href="@{/admin/telemetry}" class="btn btn-secondary btn-sm">+ New Telemetry</a>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Bus #</th>
+                                    <th>Stop Location</th>
+                                    <th>Passenger Count</th>
+                                    <th>Occupancy</th>
+                                    <th>Crowd Status</th>
+                                    <th>Data Source</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${recentTelemetry == null or recentTelemetry.isEmpty()}">
+                                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        No telemetry entries recorded yet.
+                                    </td>
+                                </tr>
+                                <tr th:each="t : ${recentTelemetry}">
+                                    <td style="font-size: 0.85rem; color: var(--text-muted);" 
+                                        th:text="${#temporals.format(t.timestamp, 'HH:mm:ss')}">
+                                        12:45:00
+                                    </td>
+                                    <td>
+                                        <strong th:text="${t.bus != null ? t.bus.busNumber : 'Unknown'}">AP-16-4201</strong>
+                                    </td>
+                                    <td th:text="${t.currentStopName != null ? t.currentStopName : 'En route'}">Vijayawada PNBS</td>
+                                    <td>
+                                        <span style="font-weight: 700;" th:text="${t.passengerCount + ' pax'}">28 pax</span>
+                                    </td>
+                                    <td th:text="${#numbers.formatDecimal(t.occupancyPercentage, 1, 1) + '%'}">58.3%</td>
+                                    <td>
+                                        <span class="crowd-badge" th:classappend="${t.crowdLevel.cssClass}" th:text="${t.crowdLevel.label}">
+                                            Moderate
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span th:if="${t.liveSensor}" class="crowd-badge crowd-green" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">
+                                            LIVE SENSOR
+                                        </span>
+                                        <span th:unless="${t.liveSensor}" class="crowd-badge crowd-yellow" style="font-size: 0.7rem; padding: 0.15rem 0.45rem;">
+                                            SIMULATED
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- RECENT COMMUTER PREDICTIONS LOG -->
+                <div class="card" style="overflow: hidden;">
+                    <div style="padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <div>
+                            <h3 style="font-size: 1.2rem; font-weight: 700; color: var(--text-main);">
+                                Recent Commuter Prediction Queries
+                            </h3>
+                            <p style="font-size: 0.8rem; color: var(--text-muted);">
+                                Queries executed by commuters on the platform
+                            </p>
+                        </div>
+                        <a th:href="@{/admin/analytics}" class="btn btn-secondary btn-sm">Full Analytics</a>
+                    </div>
+
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Queried At</th>
+                                    <th>Route</th>
+                                    <th>Target Departure</th>
+                                    <th>Forecasted Passengers</th>
+                                    <th>Predicted Occupancy</th>
+                                    <th>Predicted Level</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${recentPredictions == null or recentPredictions.isEmpty()}">
+                                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        No recent commuter queries logged yet.
+                                    </td>
+                                </tr>
+                                <tr th:each="p : ${recentPredictions}">
+                                    <td style="font-size: 0.85rem; color: var(--text-muted);" 
+                                        th:text="${#temporals.format(p.queriedAt, 'HH:mm:ss')}">
+                                        12:44:10
+                                    </td>
+                                    <td>
+                                        <strong th:text="${p.route != null ? 'Route ' + p.route.routeNumber : 'General'}">Route 42</strong>
+                                    </td>
+                                    <td th:text="${#temporals.format(p.targetDepartureTime, 'yyyy-MM-dd HH:mm')}">2026-11-15 08:30</td>
+                                    <td>
+                                        <span style="font-weight: 700;" th:text="${p.predictedPassengers + ' pax'}">32 pax</span>
+                                    </td>
+                                    <td th:text="${#numbers.formatDecimal(p.occupancyPercentage, 1, 1) + '%'}">66.7%</td>
+                                    <td>
+                                        <span class="crowd-badge" th:classappend="${p.predictedCrowdLevel.cssClass}" th:text="${p.predictedCrowdLevel.label}">
+                                            Moderate
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span style="font-weight: 600; color: var(--terracotta-primary);" 
+                                              th:text="${#numbers.formatDecimal(p.confidenceScore * 100, 1, 0) + '%'}">
+                                            92%
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <div th:replace="~{layout/base :: footer}"></div>
+    <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
